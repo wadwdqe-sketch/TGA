@@ -29,7 +29,7 @@ class Announce(commands.Cog, name="Announce"):
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
-        self.announce_role  = os.getenv("ANNOUNCE_ROLE",  "Comms Admin")
+        self.announce_role  = os.getenv("ANNOUNCE_ROLE",  "Management")
         self.comms_channel  = os.getenv("COMMS_CHANNEL",  "comms")
 
     # ── /announce ─────────────────────────────────────────────────────────────
