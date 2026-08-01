@@ -70,8 +70,16 @@ class General(commands.Cog, name="General"):
             ),
             inline=False,
         )
+        embed.add_field(
+            name="📢 SCP:RP Comms (Comms Admin only)",
+            value=(
+                "`/announce <text>` — Broadcast a message to the in-game server\n"
+                "Requires the **Comms Admin** role (configurable via `ANNOUNCE_ROLE`)."
+            ),
+            inline=False,
+        )
         embed.set_footer(
-            text=f"Bot: {self.bot.user}  •  All commands are slash commands — prefix commands are not supported.",
+            text=f"Bot: {self.bot.user}  •  All commands are slash commands.",
             icon_url=self.bot.user.display_avatar.url,
         )
         await interaction.response.send_message(embed=embed, ephemeral=True)
