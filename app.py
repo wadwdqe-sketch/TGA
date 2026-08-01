@@ -30,22 +30,22 @@ intents.members = True
 bot = commands.Bot(
     command_prefix="!",
     intents=intents,
-    help_command=None,  # We use a custom /help slash command
+    help_command=None,
 )
 
-COGS = ["cogs.general", "cogs.moderation", "cogs.events", "cogs.verification"]
+COGS = [
+    "cogs.general",
+    "cogs.moderation",
+    "cogs.events",
+    "cogs.verification",
+    "cogs.announce",        # SCP:RP in-game announce bridge
+]
 
 
 # ── Prefix command error handler ──────────────────────────────────────────────
 @bot.event
 async def on_command_error(ctx: commands.Context, error: commands.CommandError) -> None:
-    """
-    Suppress CommandNotFound so the console stays clean.
-    Users who type 'help' or '/verify' as plain text get a helpful nudge
-    instead of a silent error log.
-    """
     if isinstance(error, commands.CommandNotFound):
-        # Only reply in guild channels, not DMs (DMs are used by the verify flow)
         if ctx.guild:
             embed = discord.Embed(
                 description=(
@@ -59,7 +59,6 @@ async def on_command_error(ctx: commands.Context, error: commands.CommandError) 
             except discord.HTTPException:
                 pass
         return
-    # Re-raise all other errors so they surface normally
     raise error
 
 
@@ -83,7 +82,6 @@ async def on_app_command_error(
         log.error("Unhandled slash error: %s", error)
 
     embed = discord.Embed(title="❌ Error", description=desc, color=discord.Color.red())
-
     try:
         if interaction.response.is_done():
             await interaction.followup.send(embed=embed, ephemeral=True)
@@ -95,13 +93,6 @@ async def on_app_command_error(
 
 # ── Sync helper ───────────────────────────────────────────────────────────────
 async def sync_commands() -> None:
-    """
-    Sync slash commands globally.
-    We only do a single global sync — doing both a per-guild copy AND a global
-    sync with the same command names causes them to appear twice in the / menu.
-    Global commands can take up to an hour to propagate to new servers, but
-    they won't duplicate.
-    """
     try:
         cmds = await bot.tree.sync()
         log.info("Global sync OK: %d cmd(s)", len(cmds))
@@ -123,7 +114,6 @@ async def on_ready() -> None:
 
 @bot.event
 async def on_guild_join(guild: discord.Guild) -> None:
-    """Log when the bot joins a new guild. Commands are already global."""
     log.info("Joined guild: %s (%s)", guild.name, guild.id)
 
 
@@ -133,8 +123,12 @@ async def main() -> None:
     if not token:
         raise RuntimeError(
             "DISCORD_TOKEN is not set. "
-            "Add it as a secret named DISCORD_TOKEN in your environment."
+            "Add it as a Railway variable named DISCORD_TOKEN."
         )
+
+    # Start the HTTP API server (used by the SCP:RP server addon)
+    import api_server
+    await api_server.start_server()
 
     async with bot:
         for cog in COGS:
