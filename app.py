@@ -21,12 +21,10 @@ logging.basicConfig(
 )
 log = logging.getLogger("bot")
 
-# ── Intents ───────────────────────────────────────────────────────────────────
 intents = discord.Intents.default()
 intents.message_content = True
 intents.members = True
 
-# ── Bot ───────────────────────────────────────────────────────────────────────
 bot = commands.Bot(
     command_prefix="!",
     intents=intents,
@@ -38,11 +36,11 @@ COGS = [
     "cogs.moderation",
     "cogs.events",
     "cogs.verification",
-    "cogs.announce",        # SCP:RP in-game announce bridge
+    "cogs.announce",     # SCP:RP in-game announce bridge
+    "cogs.mod_sync",     # SCP:RP auto-mod role sync
 ]
 
 
-# ── Prefix command error handler ──────────────────────────────────────────────
 @bot.event
 async def on_command_error(ctx: commands.Context, error: commands.CommandError) -> None:
     if isinstance(error, commands.CommandNotFound):
@@ -62,7 +60,6 @@ async def on_command_error(ctx: commands.Context, error: commands.CommandError) 
     raise error
 
 
-# ── Global slash-command error handler ────────────────────────────────────────
 @bot.tree.error
 async def on_app_command_error(
     interaction: discord.Interaction, error: app_commands.AppCommandError
@@ -91,7 +88,6 @@ async def on_app_command_error(
         pass
 
 
-# ── Sync helper ───────────────────────────────────────────────────────────────
 async def sync_commands() -> None:
     try:
         cmds = await bot.tree.sync()
@@ -100,13 +96,11 @@ async def sync_commands() -> None:
         log.warning("Global sync failed: %s", e)
 
 
-# ── Events ────────────────────────────────────────────────────────────────────
 @bot.event
 async def on_ready() -> None:
     log.info("Logged in as %s (ID: %s)", bot.user, bot.user.id)
     log.info("Connected to %d guild(s)", len(bot.guilds))
     await sync_commands()
-    log.info("Synced %d slash command(s)", len(bot.tree.get_commands()))
     await bot.change_presence(
         activity=discord.Activity(type=discord.ActivityType.listening, name="/help")
     )
@@ -117,17 +111,14 @@ async def on_guild_join(guild: discord.Guild) -> None:
     log.info("Joined guild: %s (%s)", guild.name, guild.id)
 
 
-# ── Main ──────────────────────────────────────────────────────────────────────
 async def main() -> None:
     token = os.getenv("DISCORD_TOKEN", "").strip()
     if not token:
-        raise RuntimeError(
-            "DISCORD_TOKEN is not set. "
-            "Add it as a Railway variable named DISCORD_TOKEN."
-        )
+        raise RuntimeError("DISCORD_TOKEN is not set.")
 
-    # Start the HTTP API server (used by the SCP:RP server addon)
     import api_server
+    # Give the API access to the bot so it can post embeds to channels
+    api_server.bot = bot
     await api_server.start_server()
 
     async with bot:
